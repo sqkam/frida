@@ -1,0 +1,35 @@
+diff --git a/src/barebone/agent/src/lib.rs b/src/barebone/agent/src/lib.rs
+index 21674be..6d07f28 100644
+--- a/src/barebone/agent/src/lib.rs
++++ b/src/barebone/agent/src/lib.rs
+@@ -330,7 +330,8 @@ mod entrypoint_blob {
+             #[cfg(all(feature = "linux-injected", any(target_arch = "x86_64", target_arch = "aarch64")))]
+             {
+                 kernel::learn_when_to_sleep();
+-                kernel::open_control_channel();
++                // Disabled on this target: installing Gum's kernel hooks here crashes the system.
++                // kernel::open_control_channel();
+             }
+ 
+             let wake_token = ptr::addr_of_mut!(glib::WAKEUP_TOKEN) as *const u8;
+diff --git a/src/barebone/agent/src/linux/processes.rs b/src/barebone/agent/src/linux/processes.rs
+index bd6c07c..f91dc53 100644
+--- a/src/barebone/agent/src/linux/processes.rs
++++ b/src/barebone/agent/src/linux/processes.rs
+@@ -59,10 +59,13 @@ pub fn running_task_ids() -> Vec<u32> {
+         return Vec::new();
+     };
+ 
++    // Allocate before taking the tasklist lock: the read-lock section runs with IRQs
++    // disabled, so growing the vector inside it may sleep or trigger a lockdep/atomic
++    // context failure on devices with many tasks.
++    let mut ids = Vec::with_capacity(MAX_TASKS);
++
+     let flags = lock_tasklist();
+-    let ids = tasks_of(layout.init, layout.list)
+-        .map(|task| read_id(task, layout))
+-        .collect();
++    ids.extend(tasks_of(layout.init, layout.list).map(|task| read_id(task, layout)));
+     unlock_tasklist(flags);
+ 
+     ids

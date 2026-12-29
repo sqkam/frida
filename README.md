@@ -3,6 +3,11 @@
 Dynamic instrumentation toolkit for developers, reverse-engineers, and security
 researchers. Learn more at [frida.re](https://frida.re/).
 
+> **Kernel Frida (OnePlus Ace 6T / PLR110, Android 16):** this fork adds a
+> Barebone kernel-agent module for PLR110 plus fixes for kernel thread and
+> module enumeration. See [KERNEL_FRIDA.md](KERNEL_FRIDA.md) for deployment,
+> usage and differences from upstream Frida.
+
 Two ways to install
 ===================
 
